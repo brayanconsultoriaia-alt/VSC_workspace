@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moto-OS | Panel de Control Integral</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+        .view-section { animation: fadeIn 0.2s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans antialiased min-h-screen flex">
+
+    <!-- BARRA LATERAL DE NAVEGACIÓN -->
+    <aside class="w-64 bg-slate-950 border-r border-slate-800 flex flex-col justify-between hidden md:flex flex-shrink-0">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-amber-500 p-2 rounded-lg text-slate-950">
+                    <i data-lucide="wrench" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none">Moto-OS</h1>
+                    <span class="text-xs text-slate-400">Taller & Repuestos</span>
+                </div>
+            </div>
+            
+            <nav class="space-y-1">
+                <button data-target="dashboard" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors bg-amber-500 text-slate-950">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button data-target="taller" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100">
+                    <i data-lucide="bike" class="w-4 h-4"></i> Órdenes de Taller
+                </button>
+                <button data-target="tienda" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100">
+                    <i data-lucide="shopping-bag" class="w-4 h-4"></i> Ventas Mostrador
+                </button>
+                <button data-target="inventario" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100">
+                    <i data-lucide="package" class="w-4 h-4"></i> Inventario Stock
+                </button>
+                <button data-target="clientes" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100">
+                    <i data-lucide="users" class="w-4 h-4"></i> Clientes y Motos
+                </button>
+                <button data-target="caja" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100">
+                    <i data-lucide="banknote" class="w-4 h-4"></i> Caja Diaria
+                </button>
+            </nav>
+        </div>
+        <div class="p-4 border-t border-slate-800 text-xs text-slate-500 text-center">GSA &copy; 2026</div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL DE CONTENIDO -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <!-- CABECERA -->
+        <header class="h-16 bg-slate-950 border-b border-slate-800 flex items-center justify-between px-6 z-10 flex-shrink-0">
+            <h2 id="current-view-title" class="text-lg font-semibold text-slate-200">Dashboard Informativo</h2>
+            <div class="flex items-center gap-4">
+                <div id="stock-alert-indicator" class="flex items-center gap-2 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-full text-xs text-amber-400 hidden">
+                    <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> <span id="stock-alert-text">Alertas de Stock</span>
+                </div>
+                <span id="live-clock" class="text-sm font-mono text-slate-400">00:00:00</span>
+            </div>
+        </header>
+
+        <!-- CONTENEDOR DE SECCIONES (SPA) -->
+        <div id="view-container" class="flex-1 overflow-y-auto p-6 relative">
+            
+            <!-- MODULO 1: DASHBOARD -->
+            <section id="view-dashboard" class="view-section space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Taller Activo</p><h3 id="dash-ot-activas" class="text-2xl font-bold mt-1 text-blue-400">0 OTs</h3></div>
+                        <div class="bg-blue-500/10 p-3 rounded-lg text-blue-400"><i data-lucide="wrench"></i></div>
+                    </div>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Ventas del Día</p><h3 id="dash-ventas-dia" class="text-2xl font-bold mt-1 text-emerald-400">$0</h3></div>
+                        <div class="bg-emerald-500/10 p-3 rounded-lg text-emerald-400"><i data-lucide="trending-up"></i></div>
+                    </div>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Bajo Stock</p><h3 id="dash-bajo-stock" class="text-2xl font-bold mt-1 text-rose-400">0 Items</h3></div>
+                        <div class="bg-rose-500/10 p-3 rounded-lg text-rose-400"><i data-lucide="alert-circle"></i></div>
+                    </div>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800 flex items-center justify-between">
+                        <div><p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Flujo de Caja</p><h3 id="dash-caja" class="text-2xl font-bold mt-1 text-amber-400">$0</h3></div>
+                        <div class="bg-amber-500/10 p-3 rounded-lg text-amber-400"><i data-lucide="banknote"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-slate-200 mb-4 flex items-center gap-2"><i data-lucide="bike" class="w-4 h-4 text-blue-400"></i> Trabajos Críticos en Taller</h4>
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs text-slate-400 uppercase border-b border-slate-800"><th class="pb-2">OT</th><th class="pb-2">Moto</th><th class="pb-2">Mecánico</th><th class="pb-2">Estado</th></thead><tbody id="dash-taller-table" class="divide-y divide-slate-800/50"></tbody></table></div>
+                    </div>
+                    <div class="bg-slate-950 p-5 rounded-xl border border-slate-800">
+                        <h4 class="font-bold text-slate-200 mb-4 flex items-center gap-2"><i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400"></i> Alertas Críticas de Repuestos</h4>
+                        <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs text-slate-400 uppercase border-b border-slate-800"><th class="pb-2">Repuesto</th><th class="pb-2">Mínimo</th><th class="pb-2 text-rose-400">Actual</th></thead><tbody id="dash-stock-table" class="divide-y divide-slate-800/50"></tbody></table></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODULO 2: CONTROL DE TALLER -->
+            <section id="view-taller" class="view-section space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <div class="flex gap-2 w-full sm:w-auto flex-1">
+                        <input type="text" id="taller-search" placeholder="Buscar orden por placa o cliente..." class="w-full sm:max-w-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-amber-500" />
+                    </div>
+                    <button onclick="TallerUI.abrirModalNuevaOrden()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Crear Orden de Trabajo
+                    </button>
+                </div>
+                <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-900 text-xs text-slate-400 uppercase border-b border-slate-800"><th class="p-4">OT</th><th class="p-4">Vehículo / Cliente</th><th class="p-4">Mecánico</th><th class="p-4">Problema Reportado</th><th class="p-4">Estado</th><th class="p-4 text-right">Total</th><th class="p-4 text-center">Acciones</th></thead>
+                        <tbody id="taller-table-body" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- MODULO 3: VENTAS MOSTRADOR (POS) -->
+            <section id="view-tienda" class="view-section space-y-6 hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 space-y-4">
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+                            <input type="text" id="pos-search" placeholder="Filtar catálogo de productos por nombre o código..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-amber-500 text-slate-200" />
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4" id="pos-grid-productos"></div>
+                    </div>
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 flex flex-col justify-between min-h-[500px]">
+                        <div>
+                            <h4 class="font-bold border-b border-slate-800 pb-3 flex items-center justify-between text-slate-200">
+                                <span class="flex items-center gap-2"><i data-lucide="shopping-cart" class="text-amber-500 w-5 h-5"></i> Venta Actual</span>
+                                <button onclick="PosUI.limpiarCarrito()" class="text-xs text-slate-500 hover:text-rose-400">Vaciar</button>
+                            </h4>
+                            <div class="divide-y divide-slate-800 overflow-y-auto max-h-[350px] pr-1" id="pos-carrito-items"></div>
+                        </div>
+                        <div class="border-t border-slate-800 pt-4 space-y-4">
+                            <div class="space-y-2">
+                                <label class="text-xs text-slate-400 uppercase font-semibold">Método de Pago</label>
+                                <select id="pos-metodo-pago" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2 text-sm text-slate-200 focus:border-amber-500 focus:outline-none">
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Transferencia">Transferencia Bancaria</option>
+                                    <option value="Tarjeta">Tarjeta Débito/Crédito</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-between font-bold text-xl border-t border-slate-800/50 pt-2 text-slate-100"><span>Total:</span><span id="pos-total-pago">$0</span></div>
+                            <button onclick="PosUI.procesarVenta()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i> Confirmar Venta</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MODULO 4: INVENTARIO DE STOCK -->
+            <section id="view-inventario" class="view-section space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <input type="text" id="inventario-search" placeholder="Buscar en inventario..." class="w-full sm:max-w-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
+                    <button onclick="InventarioUI.abrirModalNuevoProducto()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"><i data-lucide="plus" class="w-4 h-4"></i> Agregar Producto</button>
+                </div>
+                <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-900 text-xs text-slate-400 uppercase border-b border-slate-800"><th class="p-4">ID</th><th class="p-4">Código</th><th class="p-4">Descripción</th><th class="p-4">Categoría</th><th class="p-4 text-right">Costo</th><th class="p-4 text-right">Venta</th><th class="p-4 text-center">Stock Actual</th><th class="p-4 text-center">Mínimo</th><th class="p-4 text-center">Acciones</th></thead>
+                        <tbody id="inventario-table-body" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- MODULO 5: CLIENTES Y MOTOS -->
+            <section id="view-clientes" class="view-section space-y-6 hidden">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                    <input type="text" id="clientes-search" placeholder="Buscar cliente por nombre o CC..." class="w-full sm:max-w-xs bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-amber-500" />
+                    <button onclick="ClientesUI.abrirModalNuevoCliente()" class="w-full sm:w-auto bg-amber-500 hover:bg-amber-600 text-slate-950 text-sm font-semibold px-4 py-2 rounded-lg flex items-center justify-center gap-2 transition-colors"><i data-lucide="plus" class="w-4 h-4"></i> Registrar Cliente</button>
+                </div>
+                <div class="bg-slate-950 rounded-xl border border-slate-800 overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-900 text-xs text-slate-400 uppercase border-b border-slate-800"><th class="p-4">Cliente / Contacto</th><th class="p-4">Identificación</th><th class="p-4">Motos Registradas</th><th class="p-4 text-center">Acciones</th></thead>
+                        <tbody id="clientes-table-body" class="divide-y divide-slate-800"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- MODULO 6: AUDITORIA DE CAJA DIARIA -->
+            <section id="view-caja" class="view-section space-y-6 hidden">
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 space-y-4">
+                    <h3 class="text-lg font-bold text-slate-200">Arqueo de Transacciones</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-slate-900 text-xs text-slate-400 uppercase border-b border-slate-800"><th class="p-4">ID Transacción</th><th class="p-4">Fecha y Hora</th><th class="p-4">Origen / Tipo</th><th class="p-4">Método de Pago</th><th class="p-4 text-right">Monto</th></thead>
+                            <tbody id="caja-table-body" class="divide-y divide-slate-800"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- VENTANAS MODALES GLOBAL CONTAINER -->
+    <div id="modal-backdrop" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div id="modal-content" class="bg-slate-900 border border-slate-800 w-full max-w-lg rounded-xl shadow-2xl p-6 overflow-y-auto max-h-[90vh]"></div>
+    </div>
+
+    <!-- TOAST CONTENEDOR DE ALERTAS RÁPIDAS -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+    <!-- ====================================================================== -->
+    <!-- MOTOR LOGICO INTERNO DE LA APLICACIÓN                                   -->
+    <!-- ====================================================================== -->
+    <script>
+        // --- CAPA 1: CAPA DE DATOS (Storage Service - IndexedDB) ---
+        class StorageService {
+            constructor() {
+                this.dbName = 'MotoOS_EngineDB';
+                this.dbVersion = 1;
+                this.db = null;
+            }
+
+            init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, this.dbVersion);
+                    request.onupgradeneeded = (e) => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains('productos')) db.createObjectStore('productos', { keyPath: 'id', autoIncrement: true });
+                        if (!db.objectStoreNames.contains('clientes')) db.createObjectStore('clientes', { keyPath: 'id', autoIncrement: true });
+                        if (!db.objectStoreNames.contains('ordenes')) db.createObjectStore('ordenes', { keyPath: 'id', autoIncrement: true });
+                        if (!db.objectStoreNames.contains('transacciones')) db.createObjectStore('transacciones', { keyPath: 'id', autoIncrement: true });
+                        if (!db.objectStoreNames.contains('mecanicos')) db.createObjectStore('mecanicos', { keyPath: 'id', autoIncrement: true });
+                    };
+                    request.onsuccess = (e) => { this.db = e.target.result; resolve(true); };
+                    request.onerror = (e) => reject(`Error de hardware/banco de datos local: ${e.target.error}`);
+                });
+            }
+
+            async getAll(storeName) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(storeName, 'readonly');
+                    const store = tx.objectStore(storeName);
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async save(storeName, data) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(storeName, 'readwrite');
+                    const store = tx.objectStore(storeName);
+                    const request = store.put(data);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async getById(storeName, id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(storeName, 'readonly');
+                    const store = tx.objectStore(storeName);
+                    const request = store.get(Number(id));
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+
+            async delete(storeName, id) {
+                return new Promise((resolve, reject) => {
+                    const tx = this.db.transaction(storeName, 'readwrite');
+                    const store = tx.objectStore(storeName);
+                    const request = store.delete(Number(id));
+                    request.onsuccess = () => resolve(true);
+                    request.onerror = () => reject(request.error);
+                });
+            }
+        }
+
+        // --- CAPA 2: CAPA DE NEGOCIO (Reglas Transaccionales Cruzadas) ---
+        class MotoBusinessCore {
+            constructor(storageService) {
+                this.storage = storageService;
+            }
+
+            async procesarVentaMostrador(itemsCarrito, metodoPago) {
+                if (itemsCarrito.length === 0) throw new Error("El carrito se encuentra vacío.");
+                let totalVenta = 0;
+
+                // Validación preventiva completa de stocks
+                for (const item of itemsCarrito) {
+                    const prod = await this.storage.getById('productos', item.id);
+                    if (!prod || prod.stockActual < item.cantidad) {
+                        throw new Error(`Inconsistencia: El producto '${item.nombre}' no cuenta con el stock solicitado.`);
+                    }
+                    totalVenta += prod.precioVenta * item.cantidad;
+                }
+
+                // Impactar almacén restando existencias
+                for (const item of itemsCarrito) {
+                    const prod = await this.storage.getById('productos', item.id);
+                    prod.stockActual -= item.cantidad;
+                    await this.storage.save('productos', prod);
+                }
+
+                // Generar e impactar registro en caja diaria
+                const transaccion = {
+                    fecha: new Date().toISOString(),
+                    tipo: 'VENTA_MOSTRADOR',
+                    metodoPago: metodoPago,
+                    monto: totalVenta,
+                    descripcion: `Venta directa de mostrador: ${itemsCarrito.length} ítems.`
+                };
+                await this.storage.save('transacciones', transaccion);
+                return transaccion;
+            }
+
+            async crearOrdenTrabajo(dataOrden) {
+                const orden = {
+                    clienteId: Number(dataOrden.clienteId),
+                    motoPlaca: dataOrden.motoPlaca,
+                    mecanicoId: Number(dataOrden.mecanicoId),
+                    problema: dataOrden.problema,
+                    combustible: dataOrden.combustible,
+                    detallesEsteticos: dataOrden.detallesEsteticos,
+                    estado: 'Recibida',
+                    fechaIngreso: new Date().toISOString(),
+                    repuestosConsumidos: [],
+                    manoObra: [],
+                    totalCobrar: 0
+                };
+                return await this.storage.save('ordenes', orden);
+            }
+
+            async agregarRepuestoAOrden(idOrden, idProducto, cantidad) {
+                const orden = await this.storage.getById('ordenes', idOrden);
+                const prod = await this.storage.getById('productos', idProducto);
+
+                if (!orden || !prod) throw new Error("Parámetros de vinculación no válidos.");
+                if (prod.stockActual < cantidad) throw new Error(`Stock insuficiente de ${prod.nombre} en el almacén.`);
+
+                prod.stockActual -= cantidad;
+                await this.storage.save('productos', prod);
+
+                const indexExistente = orden.repuestosConsumidos.findIndex(r => r.idProducto === idProducto);
+                if (indexExistente > -1) {
+                    orden.repuestosConsumidos[indexExistente].cantidad += cantidad;
+                    orden.repuestosConsumidos[indexExistente].subtotal += (prod.precioVenta * cantidad);
+                } else {
+                    orden.repuestosConsumidos.push({
+                        idProducto: idProducto,
+                        nombre: prod.nombre,
+                        precioUnitario: prod.precioVenta,
+                        cantidad: cantidad,
+                        subtotal: prod.precioVenta * cantidad
+                    });
+                }
+
+                this._calcularTotalesOrden(orden);
+                await this.storage.save('ordenes', orden);
+            }
+
+            async agregarManoObraAOrden(idOrden, descripcion, precio) {
+                const orden = await this.storage.getById('ordenes', idOrden);
+                if (!orden) throw new Error("Orden inexistente.");
+
+                orden.manoObra.push({ descripcion, precio: Number(precio) });
+                this._calcularTotalesOrden(orden);
+                await this.storage.save('ordenes', orden);
+            }
+
+            async cambiarEstadoOrden(idOrden, nuevoEstado, metodoPago = 'Efectivo') {
+                const orden = await this.storage.getById('ordenes', idOrden);
+                if (!orden) throw new Error("Orden no encontrada.");
+                
+                const estadoAnterior = orden.estado;
+                orden.estado = nuevoEstado;
+
+                // Al pasar a entregada, se liquida la orden y entra el dinero a la caja general
+                if (nuevoEstado === 'Entregada' && estadoAnterior !== 'Entregada') {
+                    const transaccion = {
+                        fecha: new Date().toISOString(),
+                        tipo: 'LIQUIDACION_TALLER',
+                        metodoPago: metodoPago,
+                        monto: orden.totalCobrar,
+                        descripcion: `Cierre e ingreso de OT #${orden.id} | Placa: ${orden.motoPlaca}`
+                    };
+                    await this.storage.save('transacciones', transaccion);
+                }
+                await this.storage.save('ordenes', orden);
+            }
+
+            _calcularTotalesOrden(orden) {
+                const totalRepuestos = orden.repuestosConsumidos.reduce((acc, r) => acc + r.subtotal, 0);
+                const totalManoObra = orden.manoObra.reduce((acc, m) => acc + m.precio, 0);
+                orden.totalCobrar = totalRepuestos + totalManoObra;
+            }
+        }
+
+        // --- CAPA 3: CAPA DE CONTROL (Centralized State Machine) ---
+        class AppState {
+            constructor(core) {
+                this.core = core;
+                this.state = {
+                    productos: [], ordenes: [], clientes: [], transacciones: [], mecanicos: [],
+                    vistaActual: 'dashboard', carritoPOS: []
+                };
+            }
+
+            async sincronizarMemoria() {
+                this.state.productos = await this.core.storage.getAll('productos');
+                this.state.ordenes = await this.core.storage.getAll('ordenes');
+                this.state.clientes = await this.core.storage.getAll('clientes');
+                this.state.transacciones = await this.core.storage.getAll('transacciones');
+                this.state.mecanicos = await this.core.storage.getAll('mecanicos');
+                
+                this.renderizarComponentesVista();
+                this.evaluarAlertasGlobales();
+            }
+
+            cambiarVista(viewName) {
+                this.state.vistaActual = viewName;
+                document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+                const view = document.getElementById(`view-${viewName}`);
+                if (view) view.classList.remove('hidden');
+
+                document.querySelectorAll('.nav-link').forEach(btn => {
+                    if (btn.getAttribute('data-target') === viewName) {
+                        btn.className = "nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors bg-amber-500 text-slate-950";
+                    } else {
+                        btn.className = "nav-link w-full flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-lg transition-colors text-slate-400 hover:bg-slate-900 hover:text-slate-100";
+                    }
+                });
+
+                const titulos = { dashboard: 'Dashboard Informativo', taller: 'Gestión Integral del Taller', tienda: 'Caja POS - Venta Rápida', inventario: 'Control de Almacén', clientes: 'Módulos de Clientes y Motos', caja: 'Historial de Caja Diaria' };
+                document.getElementById('current-view-title').textContent = titulos[viewName] || 'Panel Administrativo';
+                
+                this.renderizarComponentesVista();
+            }
+
+            renderizarComponentesVista() {
+                switch(this.state.vistaActual) {
+                    case 'dashboard': DashboardUI.render(); break;
+                    case 'taller': TallerUI.render(); break;
+                    case 'tienda': PosUI.render(); break;
+                    case 'inventario': InventarioUI.render(); break;
+                    case 'clientes': ClientesUI.render(); break;
+                    case 'caja': CajaUI.render(); break;
+                }
+            }
+
+            evaluarAlertasGlobales() {
+                const bajoStock = this.state.productos.filter(p => p.stockActual <= p.stockMinimo);
+                const alertIndicator = document.getElementById('stock-alert-indicator');
+                if (bajoStock.length > 0) {
+                    alertIndicator.classList.remove('hidden');
+                    document.getElementById('stock-alert-text').textContent = `${bajoStock.length} Insumos críticos`;
+                } else {
+                    alertIndicator.classList.add('hidden');
+                }
+            }
+        }
+
+        // --- CAPA 4: CAPA DE VISTA (UI Engines & Event Handlers) ---
+
+        // VISTA DASHBOARD
+        const DashboardUI = {
+            render() {
+                const app = window.AppInstance;
+                
+                // Métricas numéricas superiores
+                const activas = app.state.ordenes.filter(o => o.estado !== 'Entregada').length;
+                document.getElementById('dash-ot-activas').textContent = `${activas} OTs`;
+
+                const hoyStr = new Date().toISOString().split('T')[0];
+                const ventasHoy = app.state.transacciones.filter(t => t.fecha.startsWith(hoyStr)).reduce((acc, t) => acc + t.monto, 0);
+                document.getElementById('dash-ventas-dia').textContent = `$${ventasHoy.toLocaleString()}`;
+
+                const stockCritico = app.state.productos.filter(p => p.stockActual <= p.stockMinimo).length;
+                document.getElementById('dash-bajo-stock').textContent = `${stockCritico} Items`;
+
+                const cajaAcumulada = app.state.transacciones.reduce((acc, t) => acc + t.monto, 0);
+                document.getElementById('dash-caja').textContent = `$${cajaAcumulada.toLocaleString()}`;
+
+                // Tabla OTs en Progreso en Dashboard
+                const tallerBody = document.getElementById('dash-taller-table');
+                tallerBody.innerHTML = '';
+                const ordenesCriticas = app.state.ordenes.filter(o => o.estado !== 'Entregada').slice(0, 5);
+                
+                if(ordenesCriticas.length === 0) {
+                    tallerBody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-xs text-slate-500">No hay vehículos en reparación en este momento.</td></tr>`;
+                }
+
+                ordenesCriticas.forEach(o => {
+                    const mec = app.state.mecanicos.find(m => m.id === o.mecanicoId)?.nombre || 'Sin asignar';
+                    tallerBody.innerHTML += `
+                        <tr class="text-xs">
+                            <td class="py-3 font-semibold text-amber-500">#${o.id}</td>
+                            <td class="py-3 font-mono text-slate-300">${o.motoPlaca.toUpperCase()}</td>
+                            <td class="py-3 text-slate-400">${mec}</td>
+                            <td class="py-3"><span class="px-2 py-0.5 rounded text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20">${o.estado}</span></td>
+                        </tr>`;
+                });
+
+                // Tabla Alertas de Stock en Dashboard
+                const stockBody = document.getElementById('dash-stock-table');
+                stockBody.innerHTML = '';
+                const productosBajos = app.state.productos.filter(p => p.stockActual <= p.stockMinimo).slice(0, 5);
+                
+                if(productosBajos.length === 0) {
+                    stockBody.innerHTML = `<tr><td colspan="3" class="py-4 text-center text-xs text-slate-500">Inventario al día de manera óptima.</td></tr>`;
+                }
+
+                productosBajos.forEach(p => {
+                    stockBody.innerHTML += `
+                        <tr class="text-xs">
+                            <td class="py-3 text-slate-300 font-medium">${p.nombre}</td>
+                            <td class="py-3 text-slate-500">${p.stockMinimo} und</td>
+                            <td class="py-3 text-rose-400 font-bold font-mono">${p.stockActual} und</td>
+                        </tr>`;
+                });
+            }
+        };
+
+        // VISTA CONTROL DE TALLER (ORDENES)
+        const TallerUI = {
+            filtro: '',
+            init() {
+                document.getElementById('taller-search').addEventListener('input', (e) => {
+                    this.filtro = e.target.value.toLowerCase();
+                    this.render();
+                });
+            },
+            render() {
+                const app = window.AppInstance;
+                const tbody = document.getElementById('taller-table-body');
+                tbody.innerHTML = '';
+
+                const ordenesFiltradas = app.state.ordenes.filter(o => {
+                    const cliente = app.state.clientes.find(c => c.id === o.clienteId)?.nombre.toLowerCase() || '';
+                    return o.motoPlaca.toLowerCase().includes(this.filtro) || cliente.includes(this.filtro);
+                });
+
+                if(ordenesFiltradas.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500">Ninguna orden de trabajo coincide con el criterio.</td></tr>`;
+                    return;
+                }
+
+                ordenesFiltradas.forEach(o => {
+                    const clienteObj = app.state.clientes.find(c => c.id === o.clienteId);
+                    const mecanicoObj = app.state.mecanicos.find(m => m.id === o.mecanicoId);
+                    
+                    const badges = {
+                        'Recibida': 'bg-slate-800 text-slate-400 border-slate-700',
+                        'En Diagnóstico': 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+                        'En Reparación': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+                        'Lista para Entrega': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+                        'Entregada': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    };
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/50 transition-colors">
+                            <td class="p-4 font-bold text-amber-500">#${o.id}</td>
+                            <td class="p-4">
+                                <div class="font-mono text-slate-200 font-bold">${o.motoPlaca.toUpperCase()}</div>
+                                <div class="text-xs text-slate-400">${clienteObj ? clienteObj.nombre : 'Desconocido'}</div>
+                            </td>
+                            <td class="p-4 text-slate-300 text-xs">${mecanicoObj ? mecanicoObj.nombre : 'No asignado'}</td>
+                            <td class="p-4 text-slate-400 text-xs max-w-xs truncate">${o.problema}</td>
+                            <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold border ${badges[o.estado]}">${o.estado}</span></td>
+                            <td class="p-4 text-right font-mono font-bold text-slate-200">$${o.totalCobrar.toLocaleString()}</td>
+                            <td class="p-4 text-center">
+                                <button onclick="TallerUI.abrirDetalleOrden(${o.id})" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-700 transition-colors">Gestionar</button>
+                            </td>
+                        </tr>`;
+                });
+            },
+            abrirModalNuevaOrden() {
+                const app = window.AppInstance;
+                if(app.state.clientes.length === 0) {
+                    Modal.show('⚠️ Registro Obligatorio', `<div class="space-y-4 text-center"><p class="text-sm text-slate-300">Primero debes tener al menos un cliente y una moto registrados en el sistema para abrir una Orden de Trabajo.</p><button onclick="Modal.close(); app.cambiarVista('clientes');" class="bg-amber-500 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm">Ir a Clientes</button></div>`);
+                    return;
+                }
+
+                let clientOpts = app.state.clientes.map(c => `<option value="${c.id}">${c.nombre} (ID: ${c.cc})</option>`).join('');
+                let mecOpts = app.state.mecanicos.map(m => `<option value="${m.id}">${m.nombre}</option>`).join('');
+
+                Modal.show('Apertura de Orden de Trabajo', `
+                    <form id="form-nueva-ot" class="space-y-4 text-sm" onsubmit="TallerUI.guardarNuevaOrden(event)">
+                        <div><label class="block text-xs text-slate-400 font-semibold mb-1">Cliente Responsable</label><select name="clienteId" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500">${clientOpts}</select></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Placa de la Moto</label><input type="text" name="motoPlaca" required placeholder="Ej: ABC12D" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500 font-mono uppercase" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Mecánico Asignado</label><select name="mecanicoId" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500">${mecOpts}</select></div>
+                        </div>
+                        <div><label class="block text-xs text-slate-400 font-semibold mb-1">Falla / Requerimiento Reportado</label><textarea name="problema" required rows="3" placeholder="Detalle el síntoma de la motocicleta..." class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500"></textarea></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Nivel de Gasolina</label><select name="combustible" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500"><option value="Reserva">Reserva</option><option value="1/4">1/4 Tanque</option><option value="1/2">1/2 Tanque</option><option value="Full">Full Tanque</option></select></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Estado Estético (Observaciones)</label><input type="text" name="detallesEsteticos" placeholder="Ej: Rayón en faro derecho" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500" /></div>
+                        </div>
+                        <div class="pt-2 flex justify-end gap-2"><button type="button" onclick="Modal.close()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg font-medium hover:bg-slate-700">Cancelar</button><button type="submit" class="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold hover:bg-amber-600">Registrar Ingreso</button></div>
+                    </form>
+                `);
+            },
+            async guardarNuevaOrden(e) {
+                e.preventDefault();
+                const app = window.AppInstance;
+                const fd = new FormData(e.target);
+                const payload = Object.fromEntries(fd.entries());
+                
+                await app.core.crearOrdenTrabajo(payload);
+                await app.sincronizarMemoria();
+                Modal.close();
+                UI.showToast("Vehículo ingresado al taller correctamente");
+            },
+            async abrirDetalleOrden(id) {
+                const app = window.AppInstance;
+                const o = await app.core.storage.getById('ordenes', id);
+                
+                let repuestosHTML = o.repuestosConsumidos.map(r => `
+                    <div class="flex justify-between text-xs py-1.5 border-b border-slate-800/40 text-slate-300">
+                        <span>${r.nombre} (x${r.cantidad})</span><span class="font-mono">$${r.subtotal.toLocaleString()}</span>
+                    </div>`).join('') || '<p class="text-xs text-slate-500 py-2">No se han cargado repuestos a esta orden.</p>';
+
+                let manoHTML = o.manoObra.map(m => `
+                    <div class="flex justify-between text-xs py-1.5 border-b border-slate-800/40 text-slate-300">
+                        <span>${m.descripcion}</span><span class="font-mono">$${m.precio.toLocaleString()}</span>
+                    </div>`).join('') || '<p class="text-xs text-slate-500 py-2">No hay cobros de mano de obra registrados.</p>';
+
+                let itemOptions = app.state.productos.map(p => `<option value="${p.id}">${p.nombre} ($${p.precioVenta} - Stock: ${p.stockActual})</option>`).join('');
+
+                Modal.show(`Control Operativo - Orden de Trabajo #${o.id}`, `
+                    <div class="space-y-4 text-sm text-slate-200">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 grid grid-cols-2 gap-2 text-xs text-slate-400">
+                            <div>Placa: <span class="font-mono font-bold text-slate-200">${o.motoPlaca.toUpperCase()}</span></div>
+                            <div>Nivel Combustible: <span class="text-slate-200">${o.combustible}</span></div>
+                            <div class="col-span-2">Daño: <span class="text-slate-200">${o.problema}</span></div>
+                        </div>
+
+                        <!-- MODIFICACIÓN DE ESTADO -->
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2">
+                            <label class="block text-xs font-semibold text-amber-400 uppercase tracking-wider">Estado Técnico Actual</label>
+                            <div class="flex gap-2">
+                                <select id="change-state-select" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-200 focus:outline-none">
+                                    <option value="Recibida" ${o.estado==='Recibida'?'selected':''}>Recibida</option>
+                                    <option value="En Diagnóstico" ${o.estado==='En Diagnóstico'?'selected':''}>En Diagnóstico</option>
+                                    <option value="En Reparación" ${o.estado==='En Reparación'?'selected':''}>En Reparación</option>
+                                    <option value="Lista para Entrega" ${o.estado==='Lista para Entrega'?'selected':''}>Lista para Entrega</option>
+                                    <option value="Entregada" ${o.estado==='Entregada'?'selected':''}>Entregada (Liquidar en Caja)</option>
+                                </select>
+                                <button onclick="TallerUI.actualizarEstado(${o.id})" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs px-3 rounded-lg">Actualizar</button>
+                            </div>
+                            <div id="payment-method-container" class="hidden mt-2 pt-2 border-t border-slate-800">
+                                <label class="block text-[11px] text-slate-400 mb-1">Método de liquidación para caja:</label>
+                                <select id="liquidar-pago-select" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-1.5 text-xs text-slate-200">
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Transferencia">Transferencia Bancaria</option>
+                                    <option value="Tarjeta">Tarjeta</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- CARGAR INSUMOS -->
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2">
+                                <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Repuestos Despachados</h5>
+                                <div class="max-h-[120px] overflow-y-auto">${repuestosHTML}</div>
+                                ${o.estado !== 'Entregada' ? `
+                                <div class="space-y-1.5 pt-2 border-t border-slate-800/60">
+                                    <select id="add-repuesto-id" class="w-full bg-slate-900 border border-slate-700 rounded p-1 text-xs">${itemOptions}</select>
+                                    <div class="flex gap-2">
+                                        <input type="number" id="add-repuesto-cant" value="1" min="1" class="w-16 bg-slate-900 border border-slate-700 rounded p-1 text-xs font-mono text-center" />
+                                        <button onclick="TallerUI.cargarRepuesto(${o.id})" class="flex-1 bg-slate-800 hover:bg-slate-700 text-amber-500 text-xs font-bold py-1 rounded border border-slate-700">Cargar a la Cuenta</button>
+                                    </div>
+                                </div>` : ''}
+                            </div>
+
+                            <!-- CARGAR MANO DE OBRA -->
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 space-y-2">
+                                <h5 class="text-xs font-bold uppercase tracking-wider text-slate-400">Servicios / Mano de Obra</h5>
+                                <div class="max-h-[120px] overflow-y-auto">${manoHTML}</div>
+                                ${o.estado !== 'Entregada' ? `
+                                <div class="space-y-1.5 pt-2 border-t border-slate-800/60">
+                                    <input type="text" id="add-mano-desc" placeholder="Descripción del trabajo..." class="w-full bg-slate-900 border border-slate-700 rounded p-1 text-xs" />
+                                    <div class="flex gap-2">
+                                        <input type="number" id="add-mano-precio" placeholder="$ Valor" class="w-24 bg-slate-900 border border-slate-700 rounded p-1 text-xs font-mono" />
+                                        <button onclick="TallerUI.cargarManoObra(${o.id})" class="flex-1 bg-slate-800 hover:bg-slate-700 text-amber-500 text-xs font-bold py-1 rounded border border-slate-700">Añadir Mano de Obra</button>
+                                    </div>
+                                </div>` : ''}
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center pt-2 font-bold text-base border-t border-slate-800">
+                            <span>Total Liquidado:</span><span class="font-mono text-emerald-400">$${o.totalCobrar.toLocaleString()}</span>
+                        </div>
+                    </div>
+                `, true);
+
+                // Escuchar cambios de estado para mostrar selección de método de pago si se elige entregar
+                const stateSelect = document.getElementById('change-state-select');
+                const paymentContainer = document.getElementById('payment-method-container');
+                stateSelect.addEventListener('change', (e) => {
+                    if(e.target.value === 'Entregada') paymentContainer.classList.remove('hidden');
+                    else paymentContainer.classList.add('hidden');
+                });
+            },
+            async actualizarEstado(id) {
+                const app = window.AppInstance;
+                const nuevoEstado = document.getElementById('change-state-select').value;
+                const metodoPago = document.getElementById('liquidar-pago-select')?.value || 'Efectivo';
+                
+                try {
+                    await app.core.cambiarEstadoOrden(id, nuevoEstado, metodoPago);
+                    await app.sincronizarMemoria();
+                    Modal.close();
+                    UI.showToast(`Orden #${id} actualizada a estado: ${nuevoEstado}`);
+                } catch(err) {
+                    UI.showToast(err.message, 'error');
+                }
+            },
+            async cargarRepuesto(idOrden) {
+                const app = window.AppInstance;
+                const idProd = document.getElementById('add-repuesto-id').value;
+                const cant = Number(document.getElementById('add-repuesto-cant').value);
+
+                try {
+                    await app.core.agregarRepuestoAOrden(idOrden, idProd, cant);
+                    await app.sincronizarMemoria();
+                    this.abrirDetalleOrden(idOrden); // Refrescar modal view
+                    UI.showToast("Insumo cargado con éxito a la orden");
+                } catch(err) {
+                    UI.showToast(err.message, 'error');
+                }
+            },
+            async cargarManoObra(idOrden) {
+                const app = window.AppInstance;
+                const desc = document.getElementById('add-mano-desc').value;
+                const precio = document.getElementById('add-mano-precio').value;
+
+                if(!desc || !precio) { UI.showToast("Completa la descripción y precio del servicio", 'error'); return; }
+
+                try {
+                    await app.core.agregarManoObraAOrden(idOrden, desc, precio);
+                    await app.sincronizarMemoria();
+                    this.abrirDetalleOrden(idOrden); // Refrescar modal view
+                    UI.showToast("Mano de obra integrada con éxito");
+                } catch(err) {
+                    UI.showToast(err.message, 'error');
+                }
+            }
+        };
+
+        // VISTA TIENDA / POS
+        const PosUI = {
+            filtro: '',
+            init() {
+                document.getElementById('pos-search').addEventListener('input', (e) => {
+                    this.filtro = e.target.value.toLowerCase();
+                    this.render();
+                });
+            },
+            render() {
+                const app = window.AppInstance;
+                
+                // Pintar catálogo de productos
+                const grid = document.getElementById('pos-grid-productos');
+                grid.innerHTML = '';
+                
+                const filtrados = app.state.productos.filter(p => p.nombre.toLowerCase().includes(this.filtro) || p.codigo.toLowerCase().includes(this.filtro));
+
+                if(filtrados.length === 0) {
+                    grid.innerHTML = `<p class="text-slate-500 text-sm p-4 col-span-full">No se encontraron artículos en el inventario.</p>`;
+                }
+
+                filtrados.forEach(p => {
+                    const esCritico = p.stockActual <= p.stockMinimo;
+                    grid.innerHTML += `
+                        <div class="bg-slate-950 p-4 rounded-xl border ${esCritico?'border-rose-500/30':'border-slate-800'} flex flex-col justify-between space-y-3">
+                            <div>
+                                <span class="text-[10px] font-mono tracking-wider px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">${p.codigo}</span>
+                                <h5 class="font-bold text-slate-200 mt-2 text-sm leading-tight">${p.nombre}</h5>
+                                <p class="text-xs text-slate-500 mt-0.5">${p.categoria}</p>
+                            </div>
+                            <div class="flex items-center justify-between border-t border-slate-900/60 pt-2">
+                                <div>
+                                    <div class="text-xs text-slate-500">Precio público</div>
+                                    <div class="font-mono font-bold text-amber-400">$${p.precioVenta.toLocaleString()}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-xs text-slate-500">Disponible</div>
+                                    <div class="text-xs font-bold ${esCritico?'text-rose-400':'text-slate-300'} font-mono">${p.stockActual} und</div>
+                                </div>
+                            </div>
+                            <button onclick="PosUI.agregarAlCarrito(${p.id})" class="w-full bg-slate-900 hover:bg-slate-850 text-slate-200 hover:text-amber-400 text-xs font-semibold py-2 rounded-lg border border-slate-800 transition-colors flex items-center justify-center gap-1">
+                                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Agregar a Venta
+                            </button>
+                        </div>`;
+                });
+
+                // Pintar Carrito lateral
+                const cartContainer = document.getElementById('pos-carrito-items');
+                cartContainer.innerHTML = '';
+                let total = 0;
+
+                app.state.carritoPOS.forEach(item => {
+                    total += item.precioVenta * item.cantidad;
+                    cartContainer.innerHTML += `
+                        <div class="py-3 flex justify-between items-center text-xs">
+                            <div class="space-y-0.5 max-w-[65%]">
+                                <p class="font-bold text-slate-300 truncate">${item.nombre}</p>
+                                <p class="text-slate-500 font-mono">$${item.precioVenta.toLocaleString()} x ${item.cantidad}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-slate-200">$${(item.precioVenta * item.cantidad).toLocaleString()}</span>
+                                <button onclick="PosUI.quitarDelCarrito(${item.id})" class="text-slate-600 hover:text-rose-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                            </div>
+                        </div>`;
+                });
+
+                document.getElementById('pos-total-pago').textContent = `$${total.toLocaleString()}`;
+                lucide.createIcons();
+            },
+            agregarAlCarrito(id) {
+                const app = window.AppInstance;
+                const p = app.state.productos.find(x => x.id === id);
+                if (!p) return;
+
+                const enCarro = app.state.carritoPOS.find(x => x.id === id);
+                const cantActual = enCarro ? enCarro.cantidad : 0;
+
+                if (p.stockActual <= cantActual) {
+                    UI.showToast("Incapacidad operativa: Superas el stock real de mostrador.", "error");
+                    return;
+                }
+
+                if (enCarro) enCarro.cantidad++;
+                else app.state.carritoPOS.push({ id: p.id, nombre: p.nombre, precioVenta: p.precioVenta, cantidad: 1 });
+
+                this.render();
+            },
+            quitarDelCarrito(id) {
+                const app = window.AppInstance;
+                app.state.carritoPOS = app.state.carritoPOS.filter(x => x.id !== id);
+                this.render();
+            },
+            limpiarCarrito() {
+                window.AppInstance.state.carritoPOS = [];
+                this.render();
+            },
+            async procesarVenta() {
+                const app = window.AppInstance;
+                const metodo = document.getElementById('pos-metodo-pago').value;
+                
+                try {
+                    await app.core.procesarVentaMostrador(app.state.carritoPOS, metodo);
+                    app.state.carritoPOS = [];
+                    await app.sincronizarMemoria();
+                    UI.showToast("Venta de mostrador facturada e impactada en caja.");
+                } catch(err) {
+                    UI.showToast(err.message, 'error');
+                }
+            }
+        };
+
+        // VISTA INVENTARIO (CRUD)
+        const InventarioUI = {
+            filtro: '',
+            init() {
+                document.getElementById('inventario-search').addEventListener('input', (e) => {
+                    this.filtro = e.target.value.toLowerCase();
+                    this.render();
+                });
+            },
+            render() {
+                const app = window.AppInstance;
+                const tbody = document.getElementById('inventario-table-body');
+                tbody.innerHTML = '';
+
+                const filtrados = app.state.productos.filter(p => p.nombre.toLowerCase().includes(this.filtro) || p.codigo.toLowerCase().includes(this.filtro));
+
+                if(filtrados.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="9" class="p-8 text-center text-slate-500">No hay artículos cargados bajo este criterio.</td></tr>`;
+                    return;
+                }
+
+                filtrados.forEach(p => {
+                    const critico = p.stockActual <= p.stockMinimo;
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/40 text-xs text-slate-300">
+                            <td class="p-4 font-mono text-slate-500">#${p.id}</td>
+                            <td class="p-4 font-mono font-semibold">${p.codigo}</td>
+                            <td class="p-4 font-bold text-slate-200">${p.nombre}</td>
+                            <td class="p-4 text-slate-400">${p.categoria}</td>
+                            <td class="p-4 text-right font-mono">$${p.precioCosto.toLocaleString()}</td>
+                            <td class="p-4 text-right font-mono text-amber-400">$${p.precioVenta.toLocaleString()}</td>
+                            <td class="p-4 text-center font-mono font-bold ${critico?'text-rose-400 bg-rose-500/5':''}">${p.stockActual} und</td>
+                            <td class="p-4 text-center text-slate-500 font-mono">${p.stockMinimo} und</td>
+                            <td class="p-4 text-center">
+                                <button onclick="InventarioUI.eliminarProducto(${p.id})" class="text-slate-500 hover:text-rose-400 p-1"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                            </td>
+                        </tr>`;
+                });
+                lucide.createIcons();
+            },
+            abrirModalNuevoProducto() {
+                Modal.show('Insertar Artículo en Inventario', `
+                    <form id="form-nuevo-prod" class="space-y-4 text-sm" onsubmit="InventarioUI.guardarProducto(event)">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Código de barras / SKU</label><input type="text" name="codigo" required placeholder="REF-XXXX" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500 font-mono" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Categoría</label><select name="categoria" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500"><option value="Repuestos">Repuestos</option><option value="Lubricantes">Lubricantes</option><option value="Accesorios">Accesorios</option></select></div>
+                        </div>
+                        <div><label class="block text-xs text-slate-400 font-semibold mb-1">Descripción / Nombre Completo</label><input type="text" name="nombre" required placeholder="Ej: Pastillas de Freno Brembo Delanteras" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 focus:outline-none focus:border-amber-500" /></div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Precio de Costo</label><input type="number" name="precioCosto" required placeholder="Ej: 35000" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 font-mono focus:outline-none" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Precio de Venta</label><input type="number" name="precioVenta" required placeholder="Ej: 55000" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 text-slate-200 font-mono focus:outline-none" /></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Existencia Inicial (Stock)</label><input type="number" name="stockActual" required placeholder="0" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-slate-200" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Punto Mínimo (Alerta)</label><input type="number" name="stockMinimo" required placeholder="Ej: 3" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-slate-200" /></div>
+                        </div>
+                        <div class="pt-2 flex justify-end gap-2"><button type="button" onclick="Modal.close()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg font-medium hover:bg-slate-700">Cerrar</button><button type="submit" class="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold hover:bg-amber-600">Guardar Item</button></div>
+                    </form>
+                `);
+            },
+            async guardarProducto(e) {
+                e.preventDefault();
+                const app = window.AppInstance;
+                const fd = new FormData(e.target);
+                const item = Object.fromEntries(fd.entries());
+                
+                // Conversión explícita numérica
+                item.precioCosto = Number(item.precioCosto);
+                item.precioVenta = Number(item.precioVenta);
+                item.stockActual = Number(item.stockActual);
+                item.stockMinimo = Number(item.stockMinimo);
+
+                await app.core.storage.save('productos', item);
+                await app.sincronizarMemoria();
+                Modal.close();
+                UI.showToast("Producto guardado en inventario.");
+            },
+            async eliminarProducto(id) {
+                if(!confirm("¿Deseas dar de baja este artículo del inventario?")) return;
+                const app = window.AppInstance;
+                await app.core.storage.delete('productos', id);
+                await app.sincronizarMemoria();
+                UI.showToast("Artículo removido.");
+            }
+        };
+
+        // VISTA CLIENTES Y MOTOS
+        const ClientesUI = {
+            filtro: '',
+            init() {
+                document.getElementById('clientes-search').addEventListener('input', (e) => {
+                    this.filtro = e.target.value.toLowerCase();
+                    this.render();
+                });
+            },
+            render() {
+                const app = window.AppInstance;
+                const tbody = document.getElementById('clientes-table-body');
+                tbody.innerHTML = '';
+
+                const filtrados = app.state.clientes.filter(c => c.nombre.toLowerCase().includes(this.filtro) || c.cc.includes(this.filtro));
+
+                if(filtrados.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-slate-500">Ningún cliente coincide con la búsqueda.</td></tr>`;
+                    return;
+                }
+
+                filtrados.forEach(c => {
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/40 text-xs">
+                            <td class="p-4">
+                                <div class="font-bold text-slate-200 text-sm">${c.nombre}</div>
+                                <div class="text-slate-400 mt-0.5">${c.telefono} | ${c.email}</div>
+                            </td>
+                            <td class="p-4 font-mono font-semibold text-slate-300">${c.cc}</td>
+                            <td class="p-4 text-slate-400 font-medium">${c.motoModelo || 'No especificada'}</td>
+                            <td class="p-4 text-center">
+                                <button onclick="ClientesUI.eliminarCliente(${c.id})" class="text-slate-600 hover:text-rose-400 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </td>
+                        </tr>`;
+                });
+                lucide.createIcons();
+            },
+            abrirModalNuevoCliente() {
+                Modal.show('Registrar Ficha de Cliente', `
+                    <form id="form-nuevo-cliente" class="space-y-4 text-sm" onsubmit="ClientesUI.guardarCliente(event)">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Cédula / NIT</label><input type="text" name="cc" required placeholder="Ej: 1094XXXX" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 focus:outline-none" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Nombre Completo</label><input type="text" name="nombre" required placeholder="Ej: Juan Pérez" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 focus:outline-none" /></div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Teléfono</label><input type="text" name="telefono" required placeholder="Ej: 312XXXXX" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 focus:outline-none" /></div>
+                            <div><label class="block text-xs text-slate-400 font-semibold mb-1">Correo Electrónico</label><input type="email" name="email" required placeholder="correo@ejemplo.com" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 focus:outline-none" /></div>
+                        </div>
+                        <div class="border-t border-slate-800/80 pt-3">
+                            <h5 class="text-xs font-bold text-amber-400 uppercase tracking-wider mb-2">Información del Vehículo Principal</h5>
+                            <input type="text" name="motoModelo" required placeholder="Ej: Yamaha FZ25 (2025)" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2 focus:outline-none" />
+                        </div>
+                        <div class="pt-2 flex justify-end gap-2"><button type="button" onclick="Modal.close()" class="bg-slate-800 text-slate-300 px-4 py-2 rounded-lg font-medium">Cerrar</button><button type="submit" class="bg-amber-500 text-slate-950 px-4 py-2 rounded-lg font-bold hover:bg-amber-600">Crear Registro</button></div>
+                    </form>
+                `);
+            },
+            async guardarCliente(e) {
+                e.preventDefault();
+                const app = window.AppInstance;
+                const fd = new FormData(e.target);
+                const payload = Object.fromEntries(fd.entries());
+
+                await app.core.storage.save('clientes', payload);
+                await app.sincronizarMemoria();
+                Modal.close();
+                UI.showToast("Ficha del cliente archivada.");
+            },
+            async eliminarCliente(id) {
+                if(!confirm("¿Remover cliente del histórico? Esto romperá relaciones en OTs activas.")) return;
+                const app = window.AppInstance;
+                await app.core.storage.delete('clientes', id);
+                await app.sincronizarMemoria();
+                UI.showToast("Cliente removido.");
+            }
+        };
+
+        // VISTA HISTORIAL DE CAJA
+        const CajaUI = {
+            render() {
+                const app = window.AppInstance;
+                const tbody = document.getElementById('caja-table-body');
+                tbody.innerHTML = '';
+
+                if(app.state.transacciones.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No se registran transacciones de efectivo en la jornada actual.</td></tr>`;
+                    return;
+                }
+
+                // Mostrar el historial ordenado por fecha descendente
+                const ordenadas = [...app.state.transacciones].sort((a,b) => new Date(b.fecha) - new Date(a.fecha));
+
+                ordenadas.forEach(t => {
+                    const esIngresoTaller = t.tipo === 'LIQUIDACION_TALLER';
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-900/40 text-xs text-slate-300">
+                            <td class="p-4 font-mono text-slate-500">TR-${t.id}</td>
+                            <td class="p-4 text-slate-400">${new Date(t.fecha).toLocaleString()}</td>
+                            <td class="p-4">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold border ${esIngresoTaller?'bg-blue-500/10 text-blue-400 border-blue-500/20':'bg-purple-500/10 text-purple-400 border-purple-500/20'}">${t.tipo}</span>
+                                <div class="text-[11px] text-slate-500 mt-1">${t.descripcion}</div>
+                            </td>
+                            <td class="p-4 text-slate-400">${t.metodoPago}</td>
+                            <td class="p-4 text-right font-mono font-bold text-emerald-400">+$${t.monto.toLocaleString()}</td>
+                        </tr>`;
+                });
+            }
+        };
+
+        // RESTRUCTURACIONES VISUALES AUXILIARES (MODAL & TOASTS GENERICS)
+        const Modal = {
+            show(titulo, htmlContent) {
+                const backdrop = document.getElementById('modal-backdrop');
+                const content = document.getElementById('modal-content');
+                content.innerHTML = `
+                    <div class="flex justify-between items-center border-b border-slate-800 pb-3 mb-4">
+                        <h4 class="font-bold text-slate-100 text-base flex items-center gap-2">${titulo}</h4>
+                        <button onclick="Modal.close()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>${htmlContent}</div>`;
+                backdrop.classList.remove('hidden');
+                lucide.createIcons();
+            },
+            close() { document.getElementById('modal-backdrop').classList.add('hidden'); }
+        };
+
+        const UI = {
+            initGlobalUtilities(appInstance) {
+                // Reloj de cabecera
+                setInterval(() => {
+                    document.getElementById('live-clock').textContent = new Date().toLocaleTimeString();
+                }, 1000);
+
+                // Enrutador de navegación lateral
+                document.querySelectorAll('.nav-link').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const target = e.currentTarget.getAttribute('data-target');
+                        appInstance.cambiarVista(target);
+                    });
+                });
+            },
+            showToast(mensaje, tipo = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bg = tipo === 'success' ? 'bg-emerald-600' : 'bg-rose-600';
+                toast.className = `${bg} text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl flex items-center gap-2 animate-bounce pointer-events-auto`;
+                toast.innerHTML = `<span>${mensaje}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 4000);
+            }
+        };
+
+        // DATA INJECTOR SEMILLA (Evita base de datos vacía al primer arranque)
+        async function verificarYInyectarSemillas(storage) {
+            const items = await storage.getAll('productos');
+            if(items.length === 0) {
+                // Inyectar Repuestos de Prueba
+                await storage.save('productos', { codigo: 'REP-01', nombre: 'Pastillas Freno Delanteras Brembo', categoria: 'Repuestos', precioCosto: 35000, precioVenta: 55000, stockActual: 12, stockMinimo: 3 });
+                await storage.save('productos', { codigo: 'REP-02', nombre: 'Aceite Motul 7100 10W40 4T', categoria: 'Lubricantes', precioCosto: 48000, precioVenta: 68000, stockActual: 2, stockMinimo: 5 });
+                await storage.save('productos', { codigo: 'REP-03', nombre: 'Bujía NGK Iridium CR9EIX', categoria: 'Repuestos', precioCosto: 22000, precioVenta: 38000, stockActual: 20, stockMinimo: 4 });
+                await storage.save('productos', { codigo: 'ACC-01', nombre: 'Guantes de Protección Alpinestars', categoria: 'Accesorios', precioCosto: 90000, precioVenta: 145000, stockActual: 4, stockMinimo: 2 });
+                
+                // Inyectar Mecánicos de Planta
+                await storage.save('mecanicos', { nombre: 'Carlos Mendoza (Líder Técnico)' });
+                await storage.save('mecanicos', { nombre: 'Andrés Torres (Electricista)' });
+                
+                // Inyectar un Cliente de Prueba
+                await storage.save('clientes', { cc: '10203040', nombre: 'Brayan Guerrero', telefono: '3242895415', email: 'brayan.consultor.ia@gmail.com', motoModelo: 'Yamaha MT-09 (2025)' });
+            }
+        }
+
+        // ORQUESTACIÓN DE INICIALIZACIÓN
+        document.addEventListener('DOMContentLoaded', async () => {
+            const storage = new StorageService();
+            try {
+                await storage.init();
+                await verificarYInyectarSemillas(storage);
+                
+                const core = new MotoBusinessCore(storage);
+                const app = new AppState(core);
+                window.AppInstance = app;
+
+                // Inicializar listeners en vistas específicas
+                TallerUI.init();
+                PosUI.init();
+                InventarioUI.init();
+                ClientesUI.init();
+
+                UI.initGlobalUtilities(app);
+                await app.sincronizarMemoria();
+                lucide.createIcons();
+                
+                UI.showToast("Moto-OS inicializado y sincronizado de manera exitosa.");
+            } catch(error) {
+                console.error(error);
+                alert("Fallo crítico en el hilo de inicialización del core.");
+            }
+        });
+    </script>
+</body>
+</html>
